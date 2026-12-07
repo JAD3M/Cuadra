@@ -100,6 +100,9 @@ Guárdalo en Engram con `mem_save` (tema `repaso/<historia>`, tipo
 `decision`) y deja lo importante en la bitácora. Preséntalo al usuario
 antes de proponer la historia que sigue.
 
+Los PR (título y descripción) se escriben en español. Los commits siguen
+en inglés con Conventional Commits.
+
 Toda la implementación de una historia, backend y frontend, se trabaja
 con ODD: un documento por historia en `odd/tasks/`, una historia a la
 vez. Al terminar la historia se arma el PR (en cadena si pasa de 400
