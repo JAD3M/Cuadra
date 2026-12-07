@@ -2,9 +2,16 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { contextoSesion } from '@/shared/api/contratos';
 import type { SessionState } from '@/shared/sesion';
 import { crearCompuerta } from '@/test/compuerta';
+import {
+  CONTEXTO_SESION,
+  SESION_LISTA,
+  capacidadesDeRoles,
+} from '@/test/fixtures';
 import { almacenes } from '@/test/handlers';
+import { espiarSolicitudes } from '@/test/handlersAuth';
 import {
   cambiosFalla,
   cambiosFueraDeContrato,
@@ -210,5 +217,42 @@ describe('ToleranciaContenedor: cambios recientes', () => {
     expect(screen.getByRole('button', { name: 'Guardar' })).toHaveFocus();
     await u.tab();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toHaveFocus();
+  });
+});
+
+describe('ToleranciaContenedor: sin tolerancia.ver', () => {
+  function sesionConRoles(roles: string[]): SessionState {
+    return {
+      ...SESION_LISTA,
+      contexto: contextoSesion.parse({
+        ...CONTEXTO_SESION,
+        roles,
+        capacidades: capacidadesDeRoles(roles),
+      }),
+    } as SessionState;
+  }
+
+  it.each([[['revisor']], [['auditor']]])(
+    'con %j solo se ve el aviso de sin permiso: ni valor, ni formulario, ni cambios',
+    async (roles) => {
+      montar(() => sesionConRoles(roles));
+      const alerta = await screen.findByRole('alert');
+      expect(alerta).toHaveTextContent('No tienes permiso para esta acción.');
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    },
+  );
+
+  it('no pide nada al servidor: ni el valor ni los cambios (sin 403 en la bitácora)', async () => {
+    const espia = espiarSolicitudes();
+    montar(() => sesionConRoles(['auditor']));
+    await screen.findByRole('alert');
+    await esperarIntervalos();
+    expect(
+      espia.solicitudes.filter((s) =>
+        s.ruta.startsWith('/api/empresa/tolerancia'),
+      ),
+    ).toHaveLength(0);
+    espia.detener();
   });
 });

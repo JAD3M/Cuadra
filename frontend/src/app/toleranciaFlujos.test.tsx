@@ -479,14 +479,15 @@ describe('flujos de tolerancia: roles (TOL-8)', () => {
     expect(guardados()).toHaveLength(0);
   });
 
-  it('un revisor (empresa B) ve exactamente lo mismo que un contador (TOL-8.3)', async () => {
+  it('un revisor (empresa B) no tiene tolerancia.ver: solo el aviso de sin permiso y nada se pide al servidor (TOL-8.3)', async () => {
     contextoPorEmpresa(idB);
     montarApp('/tolerancia');
     await entrarALaApp(/Abarrotes/);
-    await esperarValor('$0.50');
-    expect(screen.getByRole('note')).toHaveTextContent(AVISO);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No tienes permiso para esta acción.',
+    );
     expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull();
+    expect(screen.queryByRole('note')).toBeNull();
     await esperarIntervalos(4);
     expect(guardados()).toHaveLength(0);
   });
@@ -874,7 +875,7 @@ describe('flujos de tolerancia: cambios recientes (TOL-10)', () => {
     expect(screen.queryByText(ERROR_CAMBIOS)).toBeNull();
   });
 
-  it.each([['admin'], ['contador'], ['revisor']])(
+  it.each([['admin'], ['contador']])(
     'el rol %s ve la misma lista (TOL-10.14)',
     async (rol) => {
       contextoConRoles([rol]);
