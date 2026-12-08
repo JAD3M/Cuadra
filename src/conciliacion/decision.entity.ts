@@ -104,6 +104,13 @@ export class Decision extends EntidadBase {
   @Column({ type: 'timestamptz', nullable: true })
   descartadaAt: Date | null;
 
+  /** Historia 5.10: quién rechazó la propuesta y cuándo. */
+  @Column({ type: 'uuid', nullable: true })
+  rechazadaPorId: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  rechazadaAt: Date | null;
+
   @Column({ type: 'uuid', nullable: true })
   loteId: string | null;
 
@@ -158,4 +165,11 @@ export class Decision extends EntidadBase {
     foreignKeyConstraintName: 'fk_decisiones_descartada_por',
   })
   descartadaPor: User | null;
+
+  @ManyToOne(() => User, { onDelete: 'RESTRICT', nullable: true })
+  @JoinColumn({
+    name: 'rechazada_por_id',
+    foreignKeyConstraintName: 'fk_decisiones_rechazada_por',
+  })
+  rechazadaPor: User | null;
 }

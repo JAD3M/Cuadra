@@ -268,6 +268,7 @@ describe('bitácora de administración: filtros y vacío', () => {
       'Confirmación reabierta',
       'Comentario',
       'Muestra verificada',
+      'Rechazo deshecho',
     ]);
   });
 

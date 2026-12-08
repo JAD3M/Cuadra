@@ -613,7 +613,10 @@ la decisión):
 
 - Motor y sugerencias de la IA insertan decisión, línea y bitácora (entidad
   `decisiones`) en una sola sentencia. «Vigente» es `propuesta` o `confirmada`;
-  una `rechazada` bloquea volver a proponer el par y una `obsoleta` no.
+  una `rechazada` bloquea volver a proponer el par y una `obsoleta` no. Un
+  rechazo puede deshacerse por quien lo rechazó o un admin (historia 5.10,
+  pendiente): la decisión pasa a `reabierta` y el motor puede volver a
+  proponer el par.
 - Confirmar es una sola sentencia atómica: confirma, pasa las hermanas (mismo
   movimiento o mismo CFDI) a `obsoleta`, cierra factura y movimiento y escribe
   la bitácora (`confirmar` y un `rechazar` por hermana). Bloqueo AD-19: candado

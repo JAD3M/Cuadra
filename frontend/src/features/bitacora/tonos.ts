@@ -29,4 +29,5 @@ export const TONOS_ACCION: Readonly<Record<AccionBitacora, TonoAccion>> = {
   reabrir: 'neutral',
   comentar: 'neutral',
   verificar_muestra: 'neutral',
+  deshacer_rechazo: 'neutral',
 };
