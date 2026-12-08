@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { ERROR_SIN_PERMISO } from '@/features/bandeja/textos';
+import { puede } from '@/shared/dominio';
 import { useSessionContext } from '@/shared/sesion';
+import { AlertaError } from '@/shared/ui/AlertaError';
 import { AvisoSoloAdmin } from './components/AvisoSoloAdmin';
 import { FormularioTolerancia } from './components/FormularioTolerancia';
 import { TarjetaCambios } from './components/TarjetaCambios';
@@ -17,7 +20,9 @@ import {
 } from './vista';
 
 /**
- * Contenedor de la pantalla de Tolerancia: la tarjeta del valor con el
+ * Contenedor de la pantalla de Tolerancia. Sin `tolerancia.ver` no pide nada
+ * y dice que no hay permiso (el menú ya lo oculta y el servidor responde 403;
+ * esto cubre la ruta directa). Con él: la tarjeta del valor con el
  * formulario (administrador) o el aviso de solo lectura (cualquier otro rol).
  * Es el único sitio que junta la sesión, los hooks y el estado de la pantalla;
  * las tarjetas solo reciben props. `TolerPage` lo monta con `key` por época:
@@ -40,6 +45,21 @@ import {
  * el del DOM: tarjeta del valor con su formulario, luego los cambios.
  */
 export function ToleranciaContenedor() {
+  const sesion = useSessionContext();
+  // La ruta ya exige sesión lista; si no lo está no hay capacidades que juzgar.
+  if (sesion.status !== 'ready') return null;
+  if (!puede(sesion.contexto.capacidades, 'tolerancia.ver')) {
+    return (
+      <section aria-label="Sin permiso" className={estilos.contenedor}>
+        <AlertaError {...ERROR_SIN_PERMISO} />
+      </section>
+    );
+  }
+  return <ToleranciaConAcceso />;
+}
+
+/** El valor, el formulario y los cambios; solo se monta con `tolerancia.ver`. */
+function ToleranciaConAcceso() {
   const sesion = useSessionContext();
   const valor = useTolerancia();
   const cambios = useCambiosTolerancia();
