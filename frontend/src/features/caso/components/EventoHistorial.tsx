@@ -48,7 +48,7 @@ function tituloDe(accion: string, etiquetaCfdi: string | null): string {
     : `${ETIQUETAS_ACCION_BITACORA.crear} ${etiquetaCfdi}`;
 }
 
-/** Quién actuó; la reapertura suma el motivo y el comentario, su texto. */
+/** Quién actuó; la reapertura y el rechazo deshecho suman el motivo y el comentario, su texto. */
 function detalleDe(
   usuario: { nombre: string } | null,
   accion: string,
@@ -57,7 +57,11 @@ function detalleDe(
 ): string {
   const actor = usuario?.nombre ?? HISTORIAL.sistema;
   const detalle =
-    accion === 'reabrir' ? motivo : accion === 'comentar' ? texto : undefined;
+    accion === 'reabrir' || accion === 'deshacer_rechazo'
+      ? motivo
+      : accion === 'comentar'
+        ? texto
+        : undefined;
   return detalle === undefined
     ? actor
     : `${actor}${HISTORIAL.separador}${detalle}`;

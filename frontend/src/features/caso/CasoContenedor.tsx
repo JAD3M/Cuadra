@@ -29,12 +29,13 @@ import { PanelDecision } from './components/PanelDecision';
 import { TarjetaConciliado } from './components/TarjetaConciliado';
 import { etiquetasCanceladas, etiquetasPorCfdi } from './canceladas';
 import { TarjetaDescartado } from './components/TarjetaDescartado';
+import { TarjetaRechazadas } from './components/TarjetaRechazadas';
 import { TarjetaRequiereRevision } from './components/TarjetaRequiereRevision';
 import { TarjetaSinMatch } from './components/TarjetaSinMatch';
 import estilos from './CasoContenedor.module.css';
 import { clavesCaso } from './claves';
 import { clasificarErrorAccion, clasificarErrorDescarte } from './errores';
-import { PROPUESTAS, REABRIR, VOLVER_A_BANDEJA } from './textos';
+import { PROPUESTAS, RECHAZADAS, REABRIR, VOLVER_A_BANDEJA } from './textos';
 import { useCaso } from './useCaso';
 import {
   useDescartarMovimiento,
@@ -42,6 +43,7 @@ import {
 } from './useDescartarMovimiento';
 import { useHistorial } from './useHistorial';
 import { useComentarDecision } from './useComentarDecision';
+import { useDeshacerRechazo } from './useDeshacerRechazo';
 import { useReabrirConfirmacion } from './useReabrirConfirmacion';
 import { useResolverCaso } from './useResolverCaso';
 import {
@@ -95,6 +97,7 @@ export function CasoContenedor({ movimientoId }: CasoContenedorProps) {
     puede(sesion.contexto.capacidades, 'conciliaciones.reabrir');
   const descartar = useDescartarMovimiento();
   const reabrir = useReabrirConfirmacion();
+  const deshacerRechazo = useDeshacerRechazo();
   const comentar = useComentarDecision();
   const deshacer = useDeshacerDescarte();
   const alertaRef = useRef<HTMLDivElement>(null);
@@ -176,6 +179,24 @@ export function CasoContenedor({ movimientoId }: CasoContenedorProps) {
   const reabrirDesactualizado =
     consulta.isRefetchError && reabrir.isSuccess && reabrirVigente;
 
+  // Deshacer un rechazo: igual, lo de otra época se ignora.
+  const deshacerRechazoVigente =
+    deshacerRechazo.variables !== undefined &&
+    deshacerRechazo.variables.epoca === epoca;
+  const errorDeshacerRechazo =
+    deshacerRechazo.isError && deshacerRechazoVigente
+      ? clasificarErrorDescarte(deshacerRechazo.error)
+      : null;
+  // Tras un 409 o 404 el formulario espera a recargar.
+  const deshacerRechazoBloqueado =
+    errorDeshacerRechazo === 'conflicto' ||
+    errorDeshacerRechazo === 'no_encontrado';
+  // El rechazo se deshizo y volver a pedir el caso falló: el caso es viejo.
+  const deshacerRechazoDesactualizado =
+    consulta.isRefetchError &&
+    deshacerRechazo.isSuccess &&
+    deshacerRechazoVigente;
+
   // Comentar: igual, lo de otra época se ignora. Un fallo no bloquea el
   // formulario: el texto se conserva y se puede reintentar.
   const comentarVigente =
@@ -187,7 +208,12 @@ export function CasoContenedor({ movimientoId }: CasoContenedorProps) {
 
   // Tras un fallo el foco va a la alerta; el 400 lo lleva el propio campo.
   useEffect(() => {
-    if (conAlerta || hayAlertaDescarte || errorReabrir !== null) {
+    if (
+      conAlerta ||
+      hayAlertaDescarte ||
+      errorReabrir !== null ||
+      errorDeshacerRechazo !== null
+    ) {
       alertaRef.current?.focus();
     }
   }, [
@@ -197,6 +223,7 @@ export function CasoContenedor({ movimientoId }: CasoContenedorProps) {
     errorDescarte,
     errorDeshacer,
     errorReabrir,
+    errorDeshacerRechazo,
   ]);
   useEffect(() => {
     if (errorComentar !== null) alertaComentarRef.current?.focus();
@@ -228,6 +255,7 @@ export function CasoContenedor({ movimientoId }: CasoContenedorProps) {
     descartar.reset();
     deshacer.reset();
     reabrir.reset();
+    deshacerRechazo.reset();
     comentar.reset();
     await cliente.invalidateQueries({ queryKey: clavesCaso.todas(epoca) });
     descripcionRef.current?.focus();
@@ -261,6 +289,34 @@ export function CasoContenedor({ movimientoId }: CasoContenedorProps) {
   const descarte = caso.descarte ?? null;
   const decisionComentada = decisionAComentar(caso.propuestas);
   const conPropuestas = vista === 'sugerencia' || vista === 'varias';
+  // Un movimiento descartado no muestra sus propuestas, tampoco las rechazadas.
+  const rechazadas = descarte === null ? caso.rechazadas : [];
+  const tarjetaRechazadas =
+    rechazadas.length === 0 ? null : (
+      <TarjetaRechazadas
+        rechazos={rechazadas}
+        enviando={deshacerRechazo.isPending}
+        deshabilitado={
+          deshacerRechazoBloqueado || deshacerRechazoDesactualizado
+        }
+        onCambio={() => {
+          if (deshacerRechazo.isError) deshacerRechazo.reset();
+        }}
+        alerta={
+          errorDeshacerRechazo === null ? null : (
+            <AlertaAccion
+              ref={alertaRef}
+              tipo={errorDeshacerRechazo}
+              conflicto={RECHAZADAS.yaDeshecho}
+              onRecargar={() => void recargar()}
+            />
+          )
+        }
+        onDeshacer={(conciliacionId, motivo) =>
+          deshacerRechazo.deshacerRechazo({ conciliacionId, motivo })
+        }
+      />
+    );
 
   return (
     <div className={estilos.pagina}>
@@ -275,14 +331,16 @@ export function CasoContenedor({ movimientoId }: CasoContenedorProps) {
         avisos={
           banner === null &&
           !descarteDesactualizado &&
-          !reabrirDesactualizado ? null : (
+          !reabrirDesactualizado &&
+          !deshacerRechazoDesactualizado ? null : (
             <>
               {banner === null ? null : (
                 <BannerResolucion ref={bannerRef} {...banner} />
               )}
               {desactualizado ||
               descarteDesactualizado ||
-              reabrirDesactualizado ? (
+              reabrirDesactualizado ||
+              deshacerRechazoDesactualizado ? (
                 <ErrorCaso
                   tipo="conexion"
                   onReintentar={() => void consulta.refetch()}
@@ -365,6 +423,7 @@ export function CasoContenedor({ movimientoId }: CasoContenedorProps) {
                 regla={caso.sinMatch?.regla ?? null}
                 motivo={caso.sinMatch?.motivo ?? null}
               />
+              {tarjetaRechazadas}
               {puedeDescartar ? (
                 <DescartarMovimiento
                   enviando={descartar.isPending}
@@ -465,6 +524,7 @@ export function CasoContenedor({ movimientoId }: CasoContenedorProps) {
               )}
             </>
           ) : null}
+          {vista === 'sin_match' ? null : tarjetaRechazadas}
           {decisionComentada === null ? null : (
             <ComentariosCaso
               key={decisionComentada}

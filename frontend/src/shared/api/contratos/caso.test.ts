@@ -3,6 +3,7 @@ import {
   respuestaCaso,
   respuestaComentario,
   respuestaDescarte,
+  respuestaDeshacerRechazo,
   respuestaHistorial,
   respuestaReabrir,
   respuestaResolucion,
@@ -533,6 +534,97 @@ describe('puedeReabrir del caso (5.7)', () => {
     expect(respuestaCaso.safeParse(crudo({ puedeReabrir: 'si' })).success).toBe(
       false,
     );
+  });
+});
+
+describe('rechazadas del caso (5.10)', () => {
+  const crudo = (o: Record<string, unknown> = {}) => ({
+    movimiento: {
+      id: G(1),
+      fecha: '2026-09-02',
+      monto: '1160.0000',
+      moneda: 'MXN',
+      descripcion: 'SPEI',
+      referencia: null,
+    },
+    estado: 'sin_match',
+    sinMatch: { regla: null, motivo: null },
+    toleranciaMonto: '0.5000',
+    requiereRevision: false,
+    propuestas: [],
+    comentarios: [],
+    puedeComentar: false,
+    ...o,
+  });
+  const rechazo = (o: Record<string, unknown> = {}) => ({
+    conciliacionId: G(300),
+    motivo: 'Otra obra',
+    por: 'Luis Reyes',
+    fecha: '2026-10-05T10:20:00.000Z',
+    cfdis: [propuesta(1).cfdi],
+    puedeDeshacer: true,
+    ...o,
+  });
+
+  it('una respuesta sin rechazadas sigue siendo válida y vale []', () => {
+    expect(respuestaCaso.parse(crudo()).rechazadas).toEqual([]);
+  });
+
+  it('conserva los rechazos con sus facturas y puedeDeshacer', () => {
+    const r = respuestaCaso.parse(crudo({ rechazadas: [rechazo()] }));
+    expect(r.rechazadas).toHaveLength(1);
+    expect(r.rechazadas[0]?.cfdis[0]?.total).toBe('1160.0000');
+    expect(r.rechazadas[0]?.puedeDeshacer).toBe(true);
+  });
+
+  it('motivo, autor y fecha pueden ser nulos (rechazos anteriores a 5.10)', () => {
+    const r = respuestaCaso.parse(
+      crudo({
+        rechazadas: [rechazo({ motivo: null, por: null, fecha: null })],
+      }),
+    );
+    expect(r.rechazadas[0]).toMatchObject({
+      motivo: null,
+      por: null,
+      fecha: null,
+    });
+  });
+
+  it('rechaza un rechazo mal formado', () => {
+    for (const malo of [
+      rechazo({ puedeDeshacer: 'si' }),
+      rechazo({ conciliacionId: 'x' }),
+      rechazo({ fecha: 'ayer' }),
+      rechazo({ cfdis: [{ id: G(1) }] }),
+    ]) {
+      expect(
+        respuestaCaso.safeParse(crudo({ rechazadas: [malo] })).success,
+      ).toBe(false);
+    }
+  });
+});
+
+describe('respuestaDeshacerRechazo: POST deshacer-rechazo (5.10)', () => {
+  const base = {
+    id: G(300),
+    estado: 'reabierta',
+    movimientoId: G(1),
+    cfdiIds: [G(201)],
+    motivo: 'Rechacé la propuesta equivocada',
+  };
+
+  it('acepta la respuesta del servidor', () => {
+    expect(respuestaDeshacerRechazo.parse(base).estado).toBe('reabierta');
+  });
+
+  it('rechaza otro estado, una id inválida o sin motivo', () => {
+    for (const malo of [
+      { ...base, estado: 'rechazada' },
+      { ...base, id: 'x' },
+      { ...base, motivo: undefined },
+    ]) {
+      expect(respuestaDeshacerRechazo.safeParse(malo).success).toBe(false);
+    }
   });
 });
 

@@ -26,6 +26,8 @@ export interface AlertaAccionProps {
   tipo: TipoAlertaAccion;
   /** «Recargar caso» (409): solo al hacer clic, nunca por sí sola. */
   onRecargar?: () => void;
+  /** Texto propio del 409 cuando «Este caso ya cambió.» no describe la acción. */
+  conflicto?: { titulo: string; detalle: string };
   /** Para mover el foco a la alerta cuando la acción falla. */
   ref?: Ref<HTMLDivElement>;
 }
@@ -35,7 +37,12 @@ export interface AlertaAccionProps {
  * sale de la clase del error, nunca del servidor: ni el código interno del
  * 403 ni ningún mensaje ajeno llegan a la pantalla.
  */
-export function AlertaAccion({ tipo, onRecargar, ref }: AlertaAccionProps) {
+export function AlertaAccion({
+  tipo,
+  onRecargar,
+  conflicto = ERRORES.conflicto,
+  ref,
+}: AlertaAccionProps) {
   switch (tipo) {
     case 'segregacion':
       return <AlertaError ref={ref} {...ERRORES.segregacion} />;
@@ -57,7 +64,7 @@ export function AlertaAccion({ tipo, onRecargar, ref }: AlertaAccionProps) {
       return (
         <AlertaError
           ref={ref}
-          {...ERRORES.conflicto}
+          {...conflicto}
           accion={
             onRecargar ? (
               <Button variante="secundario" onClick={onRecargar}>
