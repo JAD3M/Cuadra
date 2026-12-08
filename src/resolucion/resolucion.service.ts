@@ -530,6 +530,7 @@ export class ResolucionService {
         `WITH rechazada AS (
            UPDATE decisiones
               SET estado = 'rechazada', motivo = COALESCE($3::text, motivo),
+                  rechazada_por_id = $4::uuid, rechazada_at = now(),
                   updated_at = now()
             WHERE id = $2 AND company_id = $1 AND estado = 'propuesta'
            RETURNING id, motivo, diferencia_monto

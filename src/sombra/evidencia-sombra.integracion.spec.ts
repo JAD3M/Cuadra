@@ -306,7 +306,7 @@ describe('evidencia_sombra: tabla de solo agregar (S3, S6)', () => {
     ]);
   });
 
-  it('el CHECK admite los cinco eventos y rechaza cualquier otro', async () => {
+  it('el CHECK admite los seis eventos y rechaza cualquier otro', async () => {
     await movimiento(A);
     await factura(A);
     await servicio.conciliar(A);
@@ -318,6 +318,7 @@ describe('evidencia_sombra: tabla de solo agregar (S3, S6)', () => {
       'rechazo',
       'desmarco',
       'reabrio',
+      'deshacer_rechazo',
     ]);
     for (const evento of EVENTOS_SOMBRA.filter((e) => e !== 'habria_cerrado')) {
       await ds.query(

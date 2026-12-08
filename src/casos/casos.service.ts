@@ -5,7 +5,11 @@ import type { EstadoMovimiento, Rol } from '../common/entities/tipos';
 import type { EstadoBandeja } from '../bandeja/dto/bandeja.dto';
 import { nivelDeConfianza } from '../conciliacion/evaluar-par';
 import type { CfdiResumenDto } from '../bandeja/dto/bandeja.dto';
-import type { PropuestaCasoDto, RespuestaCasoDto } from './dto/caso.dto';
+import type {
+  PropuestaCasoDto,
+  RechazadaCasoDto,
+  RespuestaCasoDto,
+} from './dto/caso.dto';
 import type { ComentarioDto } from '../resolucion/dto/comentar.dto';
 
 /**
@@ -156,6 +160,7 @@ export class CasosService {
             'conciliaciones.reabrir',
           )
         : false;
+    const rechazadas = await this.rechazadas(companyId, userId, movimientoId);
     const comentarios = await this.comentarios(companyId, movimientoId);
     const puedeComentar =
       propuestas.length > 0 &&
@@ -179,6 +184,7 @@ export class CasosService {
           }
         : null,
       descarte,
+      rechazadas,
       puedeReabrir,
       comentarios,
       puedeComentar,
@@ -186,6 +192,68 @@ export class CasosService {
       propuestas,
     };
   }
+  /**
+   * Historia 5.10: las propuestas rechazadas del movimiento. `puedeDeshacer`
+   * es el mismo criterio que exige `DeshacerRechazoService`: rol con el
+   * permiso y (admin o quien rechazó).
+   */
+  private async rechazadas(
+    companyId: string,
+    userId: string,
+    movimientoId: string,
+  ): Promise<RechazadaCasoDto[]> {
+    const manager = this.contexto.manager();
+    const filas = await manager.query<
+      {
+        id: string;
+        motivo: string | null;
+        por: string | null;
+        porId: string | null;
+        fecha: Date | null;
+        cfdis: CfdiResumenDto[] | null;
+      }[]
+    >(
+      `SELECT d.id, d.motivo, u.nombre AS por, d.rechazada_por_id AS "porId",
+              d.rechazada_at AS fecha, lc.cfdis
+         FROM decisiones d
+         LEFT JOIN users u ON u.id = d.rechazada_por_id
+         LEFT JOIN LATERAL (
+           SELECT jsonb_agg(jsonb_build_object(
+                    'id', f.id, 'uuidFiscal', f.uuid_fiscal, 'serie', f.serie,
+                    'folio', f.folio, 'nombreEmisor', f.nombre_emisor,
+                    'rfcReceptor', f.rfc_receptor,
+                    'nombreReceptor', f.nombre_receptor,
+                    'fechaEmision', to_char(f.fecha_emision,'YYYY-MM-DD'),
+                    'total', f.total::text, 'moneda', f.moneda,
+                    'metodoPago', f.metodo_pago, 'estado', f.estado) ORDER BY f.id) AS cfdis
+             FROM decision_lineas l
+             JOIN cfdi f ON f.company_id = $1 AND f.id = l.cfdi_id
+            WHERE l.company_id = $1 AND l.decision_id = d.id
+         ) lc ON true
+        WHERE d.company_id = $1 AND d.movimiento_id = $2
+          AND d.tipo = 'conciliacion' AND d.estado = 'rechazada'
+        ORDER BY d.rechazada_at DESC NULLS LAST, d.id`,
+      [companyId, movimientoId],
+    );
+    if (filas.length === 0) return [];
+    const roles = await manager.query<{ rol: Rol }[]>(
+      `SELECT rol FROM user_company_roles WHERE user_id = $1 AND company_id = $2`,
+      [userId, companyId],
+    );
+    const lista = roles.map((fila) => fila.rol);
+    const conPermiso = rolesConPermiso('conciliaciones.deshacer_rechazo');
+    const conRol = lista.some((rol) => conPermiso.includes(rol));
+    const esAdmin = lista.includes('admin');
+    return filas.map((f) => ({
+      conciliacionId: f.id,
+      motivo: f.motivo,
+      por: f.por,
+      fecha: f.fecha ? new Date(f.fecha).toISOString() : null,
+      cfdis: f.cfdis ?? [],
+      puedeDeshacer: conRol && (esAdmin || f.porId === userId),
+    }));
+  }
+
   /** Historia 5.9: los comentarios de todas las decisiones del movimiento. */
   private async comentarios(
     companyId: string,

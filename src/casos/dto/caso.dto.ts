@@ -117,6 +117,35 @@ export class DescarteCasoDto {
   puedeDeshacer: boolean;
 }
 
+/** Historia 5.10: una propuesta rechazada del caso. */
+export class RechazadaCasoDto {
+  @ApiProperty() conciliacionId: string;
+  @ApiProperty({ nullable: true, type: String }) motivo: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      'Nombre de quien rechazó; nulo si el rechazo no dejó autor en la bitácora.',
+  })
+  por: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Fecha ISO del rechazo.',
+  })
+  fecha: string | null;
+  @ApiProperty({
+    type: [CfdiResumenDto],
+    description: 'Facturas de la propuesta rechazada, en id ascendente.',
+  })
+  cfdis: CfdiResumenDto[];
+  @ApiProperty({
+    description:
+      'true si quien consulta puede deshacer el rechazo: admin o quien lo rechazó, con rol que tenga el permiso. El servidor lo decide.',
+  })
+  puedeDeshacer: boolean;
+}
+
 export class RespuestaCasoDto {
   @ApiProperty({ type: CasoMovimientoDto }) movimiento: CasoMovimientoDto;
   @ApiProperty({
@@ -142,6 +171,12 @@ export class RespuestaCasoDto {
       'Solo en un movimiento descartado; nulo en cualquier otro caso.',
   })
   descarte: DescarteCasoDto | null;
+  @ApiProperty({
+    type: [RechazadaCasoDto],
+    description:
+      'Historia 5.10: propuestas rechazadas del movimiento, de la más reciente a la más antigua. Una deshecha ya no está.',
+  })
+  rechazadas: RechazadaCasoDto[];
   @ApiProperty({
     description:
       'true si el caso está conciliado y quien consulta puede reabrir la confirmación: admin o quien la confirmó, con rol que tenga el permiso. El servidor lo decide.',

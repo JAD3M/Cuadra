@@ -86,7 +86,8 @@ export type OrigenConciliacion = (typeof ORIGENES_CONCILIACION)[number];
  * Qué anota `evidencia_sombra` (AD-10, solo agregar). 'habria_cerrado' (6.1):
  * una propuesta de la regla 1 exacta que Cuadra habría cerrado sola. Los otros
  * cuatro (6.2) son lo que la persona hizo después con esa propuesta:
- * 'confirmo', 'rechazo', 'desmarco' (en un lote) y 'reabrio'.
+ * 'confirmo', 'rechazo', 'desmarco' (en un lote) y 'reabrio'. 'deshacer_rechazo'
+ * (5.10) anota que la persona deshizo su rechazo: la tasa lo descuenta.
  */
 export const EVENTOS_SOMBRA = [
   'habria_cerrado',
@@ -94,6 +95,7 @@ export const EVENTOS_SOMBRA = [
   'rechazo',
   'desmarco',
   'reabrio',
+  'deshacer_rechazo',
 ] as const;
 export type EventoSombra = (typeof EVENTOS_SOMBRA)[number];
 
@@ -218,6 +220,7 @@ export const ACCIONES_BITACORA = [
   'reabrir',
   'comentar',
   'verificar_muestra',
+  'deshacer_rechazo',
 ] as const;
 export type AccionBitacora = (typeof ACCIONES_BITACORA)[number];
 

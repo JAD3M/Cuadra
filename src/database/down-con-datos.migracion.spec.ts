@@ -19,6 +19,7 @@ import { opcionesDataSource } from './data-source';
 
 jest.setTimeout(120_000);
 
+const MIGRACION_RECHAZO = 'DeshacerRechazo1790726000000';
 const MIGRACION_CONDICION = 'ConteosCondicionCierre1790725000000';
 const MIGRACION_MARCAS = 'MarcasMuestraVerificacion1790724000000';
 const MIGRACION_DESACUERDO = 'DesacuerdoPorEmpresaYBanco1790722000000';
@@ -173,12 +174,64 @@ async function contar(tabla: string): Promise<number> {
 
 describe('down() con datos', () => {
   it('antes de deshacer, la base está al día con los datos sembrados', async () => {
-    expect(await ultima()).toBe(MIGRACION_CONDICION);
+    expect(await ultima()).toBe(MIGRACION_RECHAZO);
     expect(await existeColumnaClase()).toBe(true);
     expect(await existeFuncion()).toBe(true);
     expect(await contar('movimientos')).toBe(2);
     expect(await contar('cfdi')).toBe(1);
     expect(await contar('evidencia_sombra')).toBe(2);
+  });
+
+  it('5.10: deshacer quita las columnas de autoría sin perder decisiones ni evidencia, y con eventos deshacer_rechazo el down falla', async () => {
+    const columnas = async () =>
+      (
+        await filas(
+          ds,
+          `SELECT 1 FROM information_schema.columns
+            WHERE table_name = 'decisiones' AND column_name LIKE 'rechazada_%'`,
+        )
+      ).length;
+    expect(await columnas()).toBe(2);
+    const sembrarEvento = async (evento: string) => {
+      const qr = ds.createQueryRunner();
+      await qr.connect();
+      await qr.startTransaction();
+      await qr.query(`SELECT set_config('app.company_id', $1, true)`, [
+        empresa,
+      ]);
+      await qr.query(
+        `INSERT INTO evidencia_sombra (company_id, decision_id, evento) VALUES ($1,$2,$3)`,
+        [empresa, decisionId, evento],
+      );
+      await qr.commitTransaction();
+      await qr.release();
+    };
+
+    await sembrarEvento('deshacer_rechazo');
+    await expect(ds.undoLastMigration()).rejects.toMatchObject({
+      code: '23514',
+    });
+    expect(await ultima()).toBe(MIGRACION_RECHAZO);
+    expect(await columnas()).toBe(2);
+
+    const qr = ds.createQueryRunner();
+    await qr.connect();
+    await qr.startTransaction();
+    await qr.query(`SELECT set_config('app.company_id', $1, true)`, [empresa]);
+    await qr.query(
+      `DELETE FROM evidencia_sombra WHERE evento = 'deshacer_rechazo'`,
+    );
+    await qr.commitTransaction();
+    await qr.release();
+
+    await ds.undoLastMigration();
+    expect(await ultima()).toBe(MIGRACION_CONDICION);
+    expect(await columnas()).toBe(0);
+    expect(await contar('evidencia_sombra')).toBe(2);
+
+    await ds.runMigrations();
+    expect(await ultima()).toBe(MIGRACION_RECHAZO);
+    expect(await columnas()).toBe(2);
   });
 
   it('9.5: deshacer quita solo la función de conteos y no toca la evidencia ni la muestra', async () => {
@@ -191,6 +244,7 @@ describe('down() con datos', () => {
       ).length === 1;
     expect(await existeCondicion()).toBe(true);
 
+    await ds.undoLastMigration(); // 5.10
     await ds.undoLastMigration();
 
     expect(await ultima()).toBe(MIGRACION_MARCAS);
@@ -199,7 +253,7 @@ describe('down() con datos', () => {
     expect(await contar('movimientos')).toBe(2);
 
     await ds.runMigrations();
-    expect(await ultima()).toBe(MIGRACION_CONDICION);
+    expect(await ultima()).toBe(MIGRACION_RECHAZO);
     expect(await existeCondicion()).toBe(true);
   });
 
@@ -213,6 +267,7 @@ describe('down() con datos', () => {
       ).length === 1;
     expect(await existeDesacuerdo()).toBe(true);
 
+    await ds.undoLastMigration(); // 5.10
     await ds.undoLastMigration(); // 9.5
     await ds.undoLastMigration(); // 9.4
     await ds.undoLastMigration(); // 9.3
@@ -236,7 +291,7 @@ describe('down() con datos', () => {
 
     await ds.runMigrations();
 
-    expect(await ultima()).toBe(MIGRACION_CONDICION);
+    expect(await ultima()).toBe(MIGRACION_RECHAZO);
     expect(await existeColumnaClase()).toBe(true);
     expect(await existeFuncion()).toBe(true);
     expect(await contar('movimientos')).toBe(2);
@@ -255,6 +310,7 @@ describe('down() con datos', () => {
   });
 
   it('6.2: con eventos de la persona el down falla y no deja nada a medias', async () => {
+    await ds.undoLastMigration(); // 5.10
     await ds.undoLastMigration(); // 9.5
     await ds.undoLastMigration(); // 9.4
     await ds.undoLastMigration(); // 9.3
@@ -305,7 +361,7 @@ describe('down() con datos', () => {
     expect(await contar('evidencia_sombra')).toBe(1);
 
     await ds.runMigrations();
-    expect(await ultima()).toBe(MIGRACION_CONDICION);
+    expect(await ultima()).toBe(MIGRACION_RECHAZO);
     expect(
       (
         await una<{ def: string }>(

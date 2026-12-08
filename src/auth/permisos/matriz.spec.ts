@@ -82,6 +82,7 @@ describe('matriz de permisos (FR-53)', () => {
 
   it('las acciones «solo lo que hizo» llevan la marca propio', () => {
     expect([...PERMISOS_PROPIOS].sort()).toEqual([
+      'conciliaciones.deshacer_rechazo',
       'conciliaciones.reabrir',
       'movimientos.deshacer_descarte',
     ]);
@@ -91,6 +92,12 @@ describe('matriz de permisos (FR-53)', () => {
       'revisor',
     ]);
     expect(rolesConPermiso('conciliaciones.reabrir')).toEqual([
+      'admin',
+      'contador',
+      'revisor',
+    ]);
+    // Historia 5.10: el auditor no deshace rechazos.
+    expect(rolesConPermiso('conciliaciones.deshacer_rechazo')).toEqual([
       'admin',
       'contador',
       'revisor',
@@ -133,6 +140,7 @@ describe('matriz de permisos (FR-53)', () => {
         'movimientos.deshacer_descarte',
         'conciliaciones.comentar',
         'conciliaciones.reabrir',
+        'conciliaciones.deshacer_rechazo',
         'muestra.verificar',
       ]);
       expect(permisosDeRoles(['contador'])).toContain('cargas.cargar');
