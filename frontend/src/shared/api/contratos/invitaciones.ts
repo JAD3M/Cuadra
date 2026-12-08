@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROLES } from '@/shared/dominio';
 
 // Contratos de las invitaciones (historias 1.5 y 2.4). Se derivan de
 // src/plataforma/dto/plataforma.dto.ts y src/invitaciones/dto/invitaciones.dto.ts.
@@ -28,7 +29,8 @@ export const motivoInvitacionInvalida = z.enum(MOTIVOS_INVITACION_INVALIDA);
 
 /**
  * `GET /auth/invitaciones/:token`: siempre 200 con la misma forma. Vigente
- * trae la empresa y si hay que elegir contraseña; inválida solo el motivo.
+ * trae la empresa, si hay que elegir contraseña y los roles que se reciben
+ * al aceptar; inválida solo el motivo.
  */
 export const estadoInvitacion = z.discriminatedUnion('estado', [
   z.object({
@@ -36,12 +38,14 @@ export const estadoInvitacion = z.discriminatedUnion('estado', [
     motivo: z.null(),
     empresa: texto,
     requierePassword: z.boolean(),
+    roles: z.array(z.enum(ROLES)).min(1),
   }),
   z.object({
     estado: z.literal('invalida'),
     motivo: motivoInvitacionInvalida,
     empresa: z.null(),
     requierePassword: z.null(),
+    roles: z.null(),
   }),
 ]);
 

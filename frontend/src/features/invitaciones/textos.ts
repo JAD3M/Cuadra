@@ -6,8 +6,7 @@ import type { MotivoInvitacionInvalida } from '@/shared/api/contratos/invitacion
  */
 export const TEXTOS_INVITACION = {
   etiqueta: 'Invitación',
-  titulo: (empresa: string) => `Te invitaron a administrar ${empresa}`,
-  cuentaNueva: 'Crea tu cuenta para entrar a Cuadra como administrador.',
+  titulo: (empresa: string) => `Te invitaron a ${empresa}`,
   cuentaExistente:
     'Ya tienes una cuenta con este correo. No vamos a cambiar tu contraseña.',
   etiquetaNombre: 'Nombre',
@@ -20,6 +19,17 @@ export const TEXTOS_INVITACION = {
   entrando: 'Entrando…',
   irAIniciarSesion: 'Ir a iniciar sesión',
 } as const;
+
+/**
+ * Qué roles recibe la persona al aceptar, con las etiquetas ya ordenadas:
+ * «el rol de A», «los roles de A y B», «los roles de A, B y C».
+ */
+export function detalleRoles(etiquetas: readonly string[]): string {
+  if (etiquetas.length === 1) return `Entrarás con el rol de ${etiquetas[0]}.`;
+  const ultima = etiquetas[etiquetas.length - 1];
+  const anteriores = etiquetas.slice(0, -1).join(', ');
+  return `Entrarás con los roles de ${anteriores} y ${ultima}.`;
+}
 
 /** Largo mínimo de la contraseña de una cuenta nueva (el servidor decide). */
 export const LARGO_MINIMO_CONTRASENA = 12;

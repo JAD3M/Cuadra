@@ -793,6 +793,7 @@ describe('invitaciones pendientes: listar, reenviar y cancelar (historia 2.4)', 
         motivo: 'cancelada',
         empresa: null,
         requierePassword: null,
+        roles: null,
       });
       await http()
         .post(`/auth/invitaciones/${token}/aceptar`)

@@ -7,7 +7,11 @@ import {
   esquemaCuentaNueva,
   type ValoresCuentaNueva,
 } from '@/features/invitaciones/esquemaAceptar';
-import { TEXTOS_INVITACION } from '@/features/invitaciones/textos';
+import {
+  detalleRoles,
+  TEXTOS_INVITACION,
+} from '@/features/invitaciones/textos';
+import { ETIQUETAS_ROL, ordenarRoles, type Rol } from '@/shared/dominio';
 import { Button } from '@/shared/ui/Button';
 import { Campo } from '@/shared/ui/Campo';
 import { CampoContrasena } from '@/shared/ui/CampoContrasena';
@@ -16,6 +20,8 @@ import estilos from './FormularioAceptarInvitacion.module.css';
 export interface FormularioAceptarInvitacionProps {
   /** Razón social de la empresa que invita. */
   empresa: string;
+  /** Roles que la persona recibe al aceptar, tal como los manda el servidor. */
+  roles: readonly Rol[];
   /** `true`: no hay cuenta, se piden nombre y contraseña. */
   cuentaNueva: boolean;
   /** Hay una aceptación en curso: el envío se deshabilita y se anuncia. */
@@ -37,6 +43,7 @@ export interface FormularioAceptarInvitacionProps {
  */
 export function FormularioAceptarInvitacion({
   empresa,
+  roles,
   cuentaNueva,
   pendiente,
   errorContrasena,
@@ -77,9 +84,9 @@ export function FormularioAceptarInvitacion({
         <h1 id={idTitulo} className={estilos.titulo}>
           {TEXTOS_INVITACION.titulo(empresa)}
         </h1>
-        {cuentaNueva && (
-          <p className={estilos.apoyo}>{TEXTOS_INVITACION.cuentaNueva}</p>
-        )}
+        <p className={estilos.apoyo}>
+          {detalleRoles(ordenarRoles(roles).map((rol) => ETIQUETAS_ROL[rol]))}
+        </p>
       </div>
       {aviso}
       {cuentaNueva && (

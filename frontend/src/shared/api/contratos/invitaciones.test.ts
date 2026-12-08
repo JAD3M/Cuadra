@@ -26,12 +26,14 @@ describe('contrato de invitaciones', () => {
       motivo: null,
       empresa: 'Ferretería Aurora',
       requierePassword: true,
+      roles: ['contador', 'auditor'],
     });
     expect(estado).toEqual({
       estado: 'vigente',
       motivo: null,
       empresa: 'Ferretería Aurora',
       requierePassword: true,
+      roles: ['contador', 'auditor'],
     });
   });
 
@@ -43,6 +45,7 @@ describe('contrato de invitaciones', () => {
         motivo,
         empresa: null,
         requierePassword: null,
+        roles: null,
       });
       expect(estado.estado).toBe('invalida');
     },
@@ -55,6 +58,7 @@ describe('contrato de invitaciones', () => {
         motivo: 'otro',
         empresa: null,
         requierePassword: null,
+        roles: null,
       }).success,
     ).toBe(false);
     expect(
@@ -63,7 +67,24 @@ describe('contrato de invitaciones', () => {
         motivo: null,
         empresa: null,
         requierePassword: false,
+        roles: ['admin'],
       }).success,
+    ).toBe(false);
+  });
+
+  it('un enlace vigente sin roles, con roles vacíos o con un rol que no existe falla', () => {
+    const vigente = {
+      estado: 'vigente',
+      motivo: null,
+      empresa: 'Ferretería Aurora',
+      requierePassword: false,
+    };
+    expect(estadoInvitacion.safeParse(vigente).success).toBe(false);
+    expect(estadoInvitacion.safeParse({ ...vigente, roles: [] }).success).toBe(
+      false,
+    );
+    expect(
+      estadoInvitacion.safeParse({ ...vigente, roles: ['dueño'] }).success,
     ).toBe(false);
   });
 

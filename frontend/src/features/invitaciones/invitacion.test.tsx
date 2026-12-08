@@ -44,15 +44,13 @@ describe('invitación: cuenta nueva', () => {
   it('muestra la empresa, el nombre, la contraseña con su ayuda y «Crear cuenta y entrar»', async () => {
     montar();
     expect(await titulo()).toHaveTextContent(
-      `Te invitaron a administrar ${EMPRESA_INVITACION}`,
+      `Te invitaron a ${EMPRESA_INVITACION}`,
     );
     expect(
       within(screen.getByRole('main')).getByText('Invitación'),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        'Crea tu cuenta para entrar a Cuadra como administrador.',
-      ),
+      screen.getByText('Entrarás con el rol de Administrador.'),
     ).toBeInTheDocument();
     expect(nombre()).toBeInTheDocument();
     expect(clave()).toHaveAttribute('type', 'password');
@@ -138,6 +136,27 @@ describe('invitación: cuenta nueva', () => {
   });
 });
 
+describe('invitación: roles que se reciben', () => {
+  it.each([
+    [['contador'], 'Entrarás con el rol de Contador.'],
+    [['revisor', 'contador'], 'Entrarás con los roles de Contador y Revisor.'],
+    [
+      ['auditor', 'admin', 'contador'],
+      'Entrarás con los roles de Administrador, Contador y Auditor.',
+    ],
+  ] as const)('con %j dice «%s»', async (roles, texto) => {
+    montar({ tipo: 'vigente', requierePassword: true, roles: [...roles] });
+    await titulo();
+    expect(screen.getByText(texto)).toBeInTheDocument();
+  });
+
+  it('nunca dice «administrar» ni «administrador» si el rol no es admin', async () => {
+    montar({ tipo: 'vigente', requierePassword: false, roles: ['auditor'] });
+    expect(await titulo()).not.toHaveTextContent(/administr/i);
+    expect(screen.queryByText(/administrador/i)).toBeNull();
+  });
+});
+
 describe('invitación: cuenta existente', () => {
   const EXISTENTE: EstadoServidorInvitacion = {
     tipo: 'vigente',
@@ -147,7 +166,7 @@ describe('invitación: cuenta existente', () => {
   it('muestra el aviso, sin campos, con «Aceptar y entrar»', async () => {
     montar(EXISTENTE);
     expect(await titulo()).toHaveTextContent(
-      `Te invitaron a administrar ${EMPRESA_INVITACION}`,
+      `Te invitaron a ${EMPRESA_INVITACION}`,
     );
     expect(
       screen.getByText(
@@ -157,10 +176,8 @@ describe('invitación: cuenta existente', () => {
     expect(screen.queryByLabelText('Contraseña')).toBeNull();
     expect(screen.queryByLabelText('Nombre')).toBeNull();
     expect(
-      screen.queryByText(
-        'Crea tu cuenta para entrar a Cuadra como administrador.',
-      ),
-    ).toBeNull();
+      screen.getByText('Entrarás con el rol de Administrador.'),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Aceptar y entrar' }),
     ).toBeInTheDocument();
@@ -307,7 +324,9 @@ describe('invitación: ruta pública', () => {
   it('con una sesión viva no redirige: muestra la invitación', async () => {
     sesionConEmpresa();
     const { router } = montar();
-    expect(await titulo()).toHaveTextContent('Te invitaron a administrar');
+    expect(await titulo()).toHaveTextContent(
+      `Te invitaron a ${EMPRESA_INVITACION}`,
+    );
     expect(router.state.location.pathname).toBe(RUTA);
   });
 

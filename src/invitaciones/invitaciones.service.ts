@@ -107,6 +107,7 @@ export class InvitacionesService {
       motivo: null,
       empresa: fila.razonSocial,
       requierePassword: cuenta.length === 0,
+      roles: fila.roles,
     };
   }
 
@@ -202,7 +203,13 @@ export class InvitacionesService {
 }
 
 function invalida(motivo: MotivoInvitacionInvalida): EstadoInvitacionDto {
-  return { estado: 'invalida', motivo, empresa: null, requierePassword: null };
+  return {
+    estado: 'invalida',
+    motivo,
+    empresa: null,
+    requierePassword: null,
+    roles: null,
+  };
 }
 
 function esViolacionUnica(error: unknown): boolean {
