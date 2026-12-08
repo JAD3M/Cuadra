@@ -403,6 +403,7 @@ describe('GET /auth/invitaciones/:token', () => {
       motivo: null,
       empresa: 'Invitadora SA de CV',
       requierePassword: true,
+      roles: ['admin'],
     });
     const resAna = await consultar(tokenDe(ANA)).expect(200);
     expect(resAna.body).toEqual({
@@ -410,6 +411,7 @@ describe('GET /auth/invitaciones/:token', () => {
       motivo: null,
       empresa: 'Invitadora SA de CV',
       requierePassword: false,
+      roles: ['admin'],
     });
   });
 
@@ -420,6 +422,7 @@ describe('GET /auth/invitaciones/:token', () => {
       motivo: 'desconocida',
       empresa: null,
       requierePassword: null,
+      roles: null,
     });
   });
 
@@ -436,6 +439,7 @@ describe('GET /auth/invitaciones/:token', () => {
       motivo: 'caducada',
       empresa: null,
       requierePassword: null,
+      roles: null,
     });
 
     const usada = correoNuevo();
@@ -464,6 +468,7 @@ describe('GET /auth/invitaciones/:token', () => {
       motivo: 'cancelada',
       empresa: null,
       requierePassword: null,
+      roles: null,
     });
   });
 });
@@ -707,6 +712,18 @@ describe('POST /auth/invitaciones/:token/aceptar', () => {
     );
     return token;
   }
+
+  it('vigente: devuelve todos los roles de la invitación', async () => {
+    const token = await invitacionConRoles(correoNuevo(), [
+      'contador',
+      'revisor',
+    ]);
+    const res = await consultar(token).expect(200);
+    expect(res.body).toMatchObject({
+      estado: 'vigente',
+      roles: ['contador', 'revisor'],
+    });
+  });
 
   it('cuenta nueva: recibe todos los roles de la invitación (historia 2.3)', async () => {
     const email = correoNuevo();

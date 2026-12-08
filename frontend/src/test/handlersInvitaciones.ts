@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import type { Rol } from '@/shared/dominio';
 import { ID_EMPRESA_B, sesionConEmpresa } from '@/test/sesionMock';
 import { servidor } from '@/test/servidor';
 
@@ -12,7 +13,7 @@ export const TOKEN_INVITACION = 'tok-invitacion-de-prueba';
 export const EMPRESA_INVITACION = 'Ferretería Aurora S.A. de C.V.';
 
 export type EstadoServidorInvitacion =
-  | { tipo: 'vigente'; requierePassword: boolean }
+  | { tipo: 'vigente'; requierePassword: boolean; roles?: Rol[] }
   | {
       tipo: 'invalida';
       motivo:
@@ -55,6 +56,7 @@ export function crearHandlersInvitaciones() {
           motivo: estado.motivo,
           empresa: null,
           requierePassword: null,
+          roles: null,
         });
       }
       return HttpResponse.json({
@@ -63,6 +65,7 @@ export function crearHandlersInvitaciones() {
         empresa: EMPRESA_INVITACION,
         requierePassword:
           estado.tipo === 'vigente' ? estado.requierePassword : false,
+        roles: (estado.tipo === 'vigente' && estado.roles) || ['admin'],
       });
     }),
     http.post(

@@ -82,6 +82,7 @@ export function InvitacionPage() {
       <FormularioAceptarInvitacion
         key={cuentaNueva ? 'nueva' : 'existente'}
         empresa={datos.empresa}
+        roles={datos.roles}
         cuentaNueva={cuentaNueva}
         pendiente={aceptar.isPending || entrando}
         errorContrasena={errorContrasena}

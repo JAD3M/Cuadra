@@ -37,6 +37,14 @@ export class EstadoInvitacionDto {
       'Verdadero cuando la persona aún no tiene cuenta y debe elegir contraseña.',
   })
   requierePassword!: boolean | null;
+
+  @ApiProperty({
+    type: [String],
+    nullable: true,
+    description:
+      'Roles que recibirá la persona al aceptar. Nulo cuando el enlace no es válido.',
+  })
+  roles!: string[] | null;
 }
 
 export class AceptarInvitacionDto {
