@@ -32,4 +32,5 @@ export const ACCIONES_ADMINISTRACION = [
   'reabrir',
   'comentar',
   'verificar_muestra',
+  'deshacer_rechazo',
 ] as const satisfies readonly AccionBitacora[];

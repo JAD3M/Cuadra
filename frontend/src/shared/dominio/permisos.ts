@@ -21,6 +21,7 @@ export const PERMISOS = [
   'movimientos.deshacer_descarte',
   'conciliaciones.comentar',
   'conciliaciones.reabrir',
+  'conciliaciones.deshacer_rechazo',
   'muestra.verificar',
   'tolerancia.editar',
   'usuarios.gestionar',
@@ -35,6 +36,7 @@ export const PERMISOS_DUENO = ['plataforma.administrar'] as const;
 export const PERMISOS_PROPIOS = [
   'movimientos.deshacer_descarte',
   'conciliaciones.reabrir',
+  'conciliaciones.deshacer_rechazo',
 ] as const;
 
 export const MATRIZ_PERMISOS: Record<Permiso, readonly Rol[]> = {
@@ -51,6 +53,7 @@ export const MATRIZ_PERMISOS: Record<Permiso, readonly Rol[]> = {
   'movimientos.deshacer_descarte': ['admin', 'contador', 'revisor'],
   'conciliaciones.comentar': ['admin', 'contador', 'revisor'],
   'conciliaciones.reabrir': ['admin', 'contador', 'revisor'],
+  'conciliaciones.deshacer_rechazo': ['admin', 'contador', 'revisor'],
   'muestra.verificar': ['admin', 'revisor'],
   'tolerancia.editar': ['admin'],
   'usuarios.gestionar': ['admin'],
