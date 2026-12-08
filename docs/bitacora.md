@@ -3,6 +3,23 @@
 > Historial del proyecto, día por día: cada cambio de decisión, alcance o plan.
 > Lo más reciente arriba. El contexto vigente está en [`CUADRA.md`](../CUADRA.md).
 
+### 7 dic 2026
+
+- **Historia 5.10 (deshacer un rechazo) terminada en rama.** Hallazgo 3 de la verificación del demo: rechazar era
+  irreversible, mientras el descarte y la confirmación sí tenían marcha atrás. «Deshacer rechazo» sigue el patrón del
+  descarte y el acceso de Reabrir (admin o quien rechazó; 404, 403 y 409 en ese orden): la decisión vuelve a
+  `reabierta`, el motor puede proponer el par otra vez y queda la acción `deshacer_rechazo` en la bitácora. Los
+  rechazos anteriores toman su autor de la bitácora (migración `1790726000000`) y la medición descuenta el rechazo
+  deshecho con un evento de sombra. Mockups 3 y 8 ampliados y acordados con el usuario antes del código (tarjeta
+  «Propuestas rechazadas», formulario con motivo obligatorio y el 409). La revisión nativa del backend (riesgo,
+  resiliencia y confiabilidad) salió aprobada; el frontend quedó como riesgo medio, sin revisión nativa. El total de
+  un rechazo de grupo se suma con `decimal.js`, nunca en flotante. PR en cadena por tamaño (más de 2,500 líneas en
+  total, la mayoría pruebas): el backend con el espejo del enum y la pantalla después. Pendiente: la pantalla nunca se vio en
+  un navegador; Jira no se tocó; quedan dos sugerencias de legibilidad de la revisión
+  (rol duplicado en `casos.service.ts` y el SQL de desacuerdo repetido en `sombra.service.ts`) y dos pruebas extra que
+  sugirió el verificador (rechazo, deshacer y desmarco en la tasa; deshacer con el movimiento ya conciliado por otra
+  decisión).
+
 ### 24 nov 2026
 
 - **Historia 9.5 (la condición del cierre automático) terminada en rama.** El dueño ve en Plataforma · Medición si los
