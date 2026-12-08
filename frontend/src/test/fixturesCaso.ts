@@ -1,5 +1,5 @@
 import type { FilaBandeja, RespuestaCaso } from '@/shared/api/contratos';
-import type { PropuestaCaso } from '@/shared/api/contratos';
+import type { PropuestaCaso, RechazadaCaso } from '@/shared/api/contratos';
 import { MOTIVO_IA_SIMULADA, idDe } from '@/test/fixturesBandeja';
 
 // Casos de ejemplo del detalle (CU-23) con la forma exacta que responde
@@ -46,6 +46,26 @@ export function propuestaCaso(
   };
 }
 
+/**
+ * Una propuesta rechazada (5.10) con un CFDI propio. Ids deterministas: la
+ * misma `n` da siempre la misma, y distintas `n` no chocan con las de
+ * `propuestaCaso` (que usa `5000 + n` y `7000 + n`).
+ */
+export function rechazadaCaso(
+  n: number,
+  o: Partial<RechazadaCaso> = {},
+): RechazadaCaso {
+  return {
+    conciliacionId: idDe(5500 + n),
+    motivo: 'El CFDI corresponde a otra obra',
+    por: 'Luis Reyes',
+    fecha: '2026-10-05T10:20:00.000Z',
+    cfdis: [propuestaCaso(n).cfdi],
+    puedeDeshacer: true,
+    ...o,
+  };
+}
+
 /** Un caso por defecto en `sugerencia` con una propuesta; se ajusta por prueba. */
 function caso(o: Partial<RespuestaCaso> = {}): RespuestaCaso {
   return {
@@ -62,6 +82,7 @@ function caso(o: Partial<RespuestaCaso> = {}): RespuestaCaso {
     toleranciaMonto: '0.5000',
     requiereRevision: false,
     propuestas: [propuestaCaso(1)],
+    rechazadas: [],
     puedeReabrir: false,
     comentarios: [],
     puedeComentar: false,

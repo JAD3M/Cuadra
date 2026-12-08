@@ -614,8 +614,8 @@ la decisión):
 - Motor y sugerencias de la IA insertan decisión, línea y bitácora (entidad
   `decisiones`) en una sola sentencia. «Vigente» es `propuesta` o `confirmada`;
   una `rechazada` bloquea volver a proponer el par y una `obsoleta` no. Un
-  rechazo puede deshacerse por quien lo rechazó o un admin (historia 5.10,
-  pendiente): la decisión pasa a `reabierta` y el motor puede volver a
+  rechazo puede deshacerse por quien lo rechazó o un admin (historia 5.10):
+  la decisión pasa a `reabierta` y el motor puede volver a
   proponer el par.
 - Confirmar es una sola sentencia atómica: confirma, pasa las hermanas (mismo
   movimiento o mismo CFDI) a `obsoleta`, cierra factura y movimiento y escribe
@@ -849,6 +849,18 @@ Segunda historia de la épica 5 que ata FR-18, FR-19 y FR-31 (AD-4, AD-7, AD-19)
   antiguo al más reciente, de todas las decisiones del movimiento) y `puedeComentar`. La pantalla es la
   tarjeta «Comentarios» del detalle (mockups 3 y 8) y el evento «Comentario» del historial; la bitácora
   muestra la acción «Comentario» (mockup 6). El texto se pinta siempre como texto.
+- Desde la 5.10 (AD-4, AD-7, FR-14) un rechazo se deshace con `POST /conciliaciones/:id/deshacer-rechazo
+  {motivo}` (permiso `conciliaciones.deshacer_rechazo`: admin, contador y revisor; el auditor recibe 403 más
+  `acceso_denegado`). Mismo orden que reabrir: candado de empresa, 404 si la decisión no existe en la empresa,
+  403 si no es admin ni quien rechazó, 409 si ya no está `rechazada`; sin motivo, 400. La decisión pasa de
+  `rechazada` a `reabierta` (sin borrar la fila) y, ya hecho el COMMIT, `conciliar()` corre una vez para que el
+  motor pueda volver a proponer el par. Queda la acción `deshacer_rechazo` en la bitácora y el evento de sombra
+  del mismo nombre, que descuenta el rechazo de la tasa de desacuerdo. Las columnas nuevas `rechazada_por_id` y
+  `rechazada_at` de `decisiones` las llena el rechazo; la migración `1790726000000` rellena las de los rechazos
+  anteriores desde la bitácora. `GET /casos/:id` trae `rechazadas` (más reciente primero, con `conciliacionId`,
+  `motivo`, `por`, `fecha`, `cfdis` y `puedeDeshacer`, que decide el servidor). La pantalla es la tarjeta
+  «Propuestas rechazadas» del detalle (mockups 3 y 8) con su formulario de motivo obligatorio; el 409 dice «Este
+  rechazo ya se deshizo.»; la bitácora y el historial muestran «Rechazo deshecho».
 - Cualquier texto con U+0000 (cuerpo, consulta o ruta) da 400 «La petición contiene caracteres no
   válidos» (`SinNulosPipe`, global, después de la validación del DTO). Antes Postgres lo rechazaba y la
   API respondía 500.

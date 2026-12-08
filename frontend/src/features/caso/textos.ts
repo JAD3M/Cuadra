@@ -265,6 +265,38 @@ export const REABRIR = {
     'Solo quien confirmó la conciliación o un administrador puede reabrirla.',
 } as const;
 
+/** Propuestas rechazadas y «Deshacer rechazo» (5.10, maquetas 3 y 8). */
+export const RECHAZADAS = {
+  titulo: 'Propuestas rechazadas',
+  /** Rechazo sin motivo: el motivo del rechazo es opcional. */
+  sinMotivo: 'Sin motivo indicado',
+  rechazo: 'Rechazó',
+  /** Sin dato del servidor no se inventa nada. */
+  sinDato: '—',
+  accion: 'Deshacer rechazo',
+  /** Título del formulario abierto: «Deshacer rechazo de A-1044». */
+  tituloFormulario: (facturas: string) => `Deshacer rechazo de ${facturas}`,
+  motivoEtiqueta: 'Motivo para deshacer el rechazo (obligatorio)',
+  motivoEjemplo: 'Ej. rechacé la propuesta equivocada',
+  motivoObligatorio: 'El motivo es obligatorio para deshacer el rechazo.',
+  motivoLargo: 'El motivo no puede pasar de 500 caracteres.',
+  confirmar: 'Deshacer rechazo',
+  deshaciendo: 'Deshaciendo…',
+  cancelar: 'Cancelar',
+  nota: 'Queda en la bitácora con tu nombre y el motivo. La propuesta se reabre y el motor vuelve a evaluar el caso.',
+  /** Pie de la tarjeta: quién puede deshacer. */
+  quienPuede:
+    'Solo quien rechazó una propuesta o un administrador puede deshacer su rechazo.',
+  /** Región en vivo (solo lectores) mientras el deshacer viaja al servidor. */
+  enviando: 'Deshaciendo el rechazo',
+  /** 409: otra persona ya lo deshizo. */
+  yaDeshecho: {
+    titulo: 'Este rechazo ya se deshizo.',
+    detalle:
+      'Otra persona lo deshizo antes que tú. Recarga para ver el estado actual del caso.',
+  },
+} as const;
+
 /** Comentarios sobre las decisiones del caso (5.9, maquetas 3, 8 y 6). */
 export const COMENTARIOS = {
   titulo: 'Comentarios',

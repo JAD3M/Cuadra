@@ -336,6 +336,13 @@ function detalleReabrir(datos: Objeto): string {
   return `confirmación reabierta · el caso vuelve a pendiente · motivo: ${motivo}`;
 }
 
+/** Deshacer un rechazo (5.10): la propuesta se reabre y queda el motivo. */
+function detalleDeshacerRechazo(datos: Objeto): string {
+  const motivo = texto(datos.motivo);
+  if (motivo === undefined) return SIN_DETALLE;
+  return `rechazo deshecho · la propuesta se reabre · motivo: ${motivo}`;
+}
+
 /** Verificar un caso de la muestra (9.4): conforme o en desacuerdo; no reabre nada. */
 function detalleVerificarMuestra(datos: Objeto): string {
   const resultado = texto(datos.resultado);
@@ -396,6 +403,8 @@ export function detalleEvento({
       return detalleDeshacerDescarte(datos);
     case 'reabrir':
       return detalleReabrir(datos);
+    case 'deshacer_rechazo':
+      return detalleDeshacerRechazo(datos);
     case 'comentar':
       return detalleComentar(datos);
     case 'verificar_muestra':

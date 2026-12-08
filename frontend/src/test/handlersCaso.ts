@@ -6,6 +6,7 @@ import type {
   RespuestaComentario,
   RespuestaDescarte,
   RespuestaHistorial,
+  RespuestaDeshacerRechazo,
   RespuestaReabrir,
   RespuestaResolucion,
 } from '@/shared/api/contratos';
@@ -484,6 +485,48 @@ export function crearHandlersCaso(
     },
   );
 
+  const deshacerRechazo = http.post(
+    '/api/conciliaciones/:conciliacionId/deshacer-rechazo',
+    async ({ params, request }) => {
+      const id = String(params.conciliacionId);
+      if (!GUID.test(id)) {
+        return ERROR_NEST(400, 'Validation failed (uuid is expected)');
+      }
+      const cuerpo: unknown = await request.json().catch(() => undefined);
+      const motivo = motivoValido(cuerpo);
+      if (motivo === undefined) return ERROR_NEST(400, 'motivo invalido');
+      const caso = casos().find((c) =>
+        c.rechazadas.some((r) => r.conciliacionId === id),
+      );
+      if (caso === undefined) {
+        return ERROR_NEST(404, 'Conciliacion no encontrada');
+      }
+      const rechazo = caso.rechazadas.find((r) => r.conciliacionId === id);
+      if (opciones.prohibido === true || rechazo?.puedeDeshacer === false) {
+        return ERROR_NEST(403, 'acceso_denegado');
+      }
+      if (opciones.conflicto === true || rechazo === undefined) {
+        return ERROR_NEST(409, 'La conciliacion no esta rechazada');
+      }
+      // El rechazo se reabre: deja de listarse y el motor puede volver a proponerlo.
+      guardar(
+        {
+          ...caso,
+          rechazadas: caso.rechazadas.filter((r) => r.conciliacionId !== id),
+        },
+        caso.estado,
+      );
+      const respuesta: RespuestaDeshacerRechazo = {
+        id,
+        estado: 'reabierta',
+        movimientoId: caso.movimiento.id,
+        cfdiIds: rechazo.cfdis.map((c) => c.id),
+        motivo,
+      };
+      return HttpResponse.json(respuesta);
+    },
+  );
+
   const comentar = http.post(
     '/api/conciliaciones/:conciliacionId/comentarios',
     async ({ params, request }) => {
@@ -544,6 +587,7 @@ export function crearHandlersCaso(
       historial,
       comentar,
       reabrir,
+      deshacerRechazo,
       resolver,
       descartar,
       deshacerDescarte,
@@ -593,6 +637,13 @@ export function descarteFalla(status: number) {
 /** Manejador de `POST reabrir` que falla con `status`. */
 export function reabrirFalla(status: number) {
   return http.post('/api/conciliaciones/:conciliacionId/reabrir', () =>
+    ERROR_NEST(status, 'detalle del servidor'),
+  );
+}
+
+/** Manejador de `POST deshacer-rechazo` que falla con `status`. */
+export function deshacerRechazoFalla(status: number) {
+  return http.post('/api/conciliaciones/:conciliacionId/deshacer-rechazo', () =>
     ERROR_NEST(status, 'detalle del servidor'),
   );
 }

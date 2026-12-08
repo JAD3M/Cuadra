@@ -107,6 +107,18 @@ describe('EventoHistorial: reapertura (5.7)', () => {
     expect(screen.queryByText(/no debería verse/)).toBeNull();
   });
 
+  it('un rechazo deshecho se titula como la bitácora y dice quién y el motivo', () => {
+    dibujar({
+      accion: 'deshacer_rechazo',
+      usuario: { nombre: 'Luis Reyes' },
+      motivo: 'Rechacé la propuesta equivocada',
+    });
+    expect(screen.getByText('Rechazo deshecho')).toBeInTheDocument();
+    expect(
+      screen.getByText('Luis Reyes · Rechacé la propuesta equivocada'),
+    ).toBeInTheDocument();
+  });
+
   it('un comentario se titula «Comentario» y trae autor y texto como detalle', () => {
     dibujar({
       accion: 'comentar',

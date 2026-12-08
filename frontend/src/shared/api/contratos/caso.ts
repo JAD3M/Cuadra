@@ -76,6 +76,22 @@ export const descarteCaso = z.object({
 });
 
 /**
+ * Una propuesta rechazada del caso (5.10). `puedeDeshacer` lo decide el
+ * servidor (admin o quien rechazó, con rol que tenga el permiso): el cliente no
+ * lo deduce del rol. `por` y `fecha` pueden faltar en rechazos antiguos.
+ */
+export const rechazadaCaso = z.object({
+  conciliacionId: z.guid(),
+  motivo: z.string().nullable(),
+  por: z.string().nullable(),
+  /** Instante ISO del rechazo. */
+  fecha: z.iso.datetime().nullable(),
+  /** Facturas de la propuesta rechazada, en id ascendente. */
+  cfdis: z.array(cfdiCaso),
+  puedeDeshacer: z.boolean(),
+});
+
+/**
  * Un comentario sobre una decisión del caso (5.9). Solo se agrega: no se edita
  * ni se borra. `por` es el nombre de quien comentó; `fecha`, un instante ISO.
  */
@@ -109,6 +125,8 @@ export const respuestaCaso = z
     propuestas: z.array(propuestaCaso),
     /** Solo un movimiento descartado lo trae; las respuestas viejas no. */
     descarte: descarteCaso.nullable().optional(),
+    /** Propuestas rechazadas, de la más reciente a la más antigua (5.10). */
+    rechazadas: z.array(rechazadaCaso).default([]),
     /**
      * Lo decide el servidor (5.7): conciliado y quien mira es admin o quien
      * confirmó, con el permiso. Las respuestas viejas no lo traen: false.
@@ -182,6 +200,15 @@ export const respuestaReabrir = z.object({
   motivo: z.string(),
 });
 
+/** `POST /conciliaciones/:id/deshacer-rechazo`: el rechazo pasa a `reabierta`. */
+export const respuestaDeshacerRechazo = z.object({
+  id: z.guid(),
+  estado: z.literal('reabierta' satisfies EstadoDecision),
+  movimientoId: z.guid(),
+  cfdiIds: z.array(z.guid()),
+  motivo: z.string(),
+});
+
 /** `POST /conciliaciones/:id/comentarios`: el comentario guardado. */
 export const respuestaComentario = comentarioCaso;
 
@@ -245,4 +272,6 @@ export type RespuestaDescarte = z.infer<typeof respuestaDescarte>;
 export type ComentarioCaso = z.infer<typeof comentarioCaso>;
 export type RespuestaComentario = z.infer<typeof respuestaComentario>;
 export type RespuestaReabrir = z.infer<typeof respuestaReabrir>;
+export type RechazadaCaso = z.infer<typeof rechazadaCaso>;
+export type RespuestaDeshacerRechazo = z.infer<typeof respuestaDeshacerRechazo>;
 export type RespuestaHistorial = z.infer<typeof respuestaHistorial>;

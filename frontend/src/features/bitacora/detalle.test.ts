@@ -810,6 +810,27 @@ describe('detalleEvento: acciones de administración (historia 2.7)', () => {
     });
   });
 
+  describe('deshacer_rechazo', () => {
+    const deshacer = (o: Record<string, unknown> = {}) => ({
+      antes: { estado: 'rechazada', motivo: null },
+      despues: { estado: 'reabierta' },
+      motivo: 'rechacé la propuesta equivocada',
+      ...o,
+    });
+    it('dice que la propuesta se reabre y el motivo', () => {
+      expect(admin('deshacer_rechazo', deshacer())).toBe(
+        'rechazo deshecho · la propuesta se reabre · motivo: rechacé la propuesta equivocada',
+      );
+    });
+    it('mal formado da «—»', () => {
+      expect(admin('deshacer_rechazo', deshacer({ motivo: undefined }))).toBe(
+        '—',
+      );
+      expect(admin('deshacer_rechazo', deshacer({ motivo: '' }))).toBe('—');
+      expect(admin('deshacer_rechazo', 'basura')).toBe('—');
+    });
+  });
+
   describe('comentar', () => {
     it('muestra lo que se comentó', () => {
       expect(
