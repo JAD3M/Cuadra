@@ -170,6 +170,7 @@ describe('TablaBitacora: chips de acción', () => {
       reabrir: 'neutral',
       comentar: 'neutral',
       verificar_muestra: 'neutral',
+      deshacer_rechazo: 'neutral',
     });
   });
 });

@@ -128,6 +128,7 @@ export const ETIQUETAS_ACCION_BITACORA: Record<AccionBitacora, string> = {
   reabrir: 'Confirmación reabierta',
   comentar: 'Comentario',
   verificar_muestra: 'Muestra verificada',
+  deshacer_rechazo: 'Rechazo deshecho',
 };
 
 /**

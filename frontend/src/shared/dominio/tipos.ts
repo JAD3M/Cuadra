@@ -71,6 +71,7 @@ export const EVENTOS_SOMBRA = [
   'rechazo',
   'desmarco',
   'reabrio',
+  'deshacer_rechazo',
 ] as const;
 export type EventoSombra = (typeof EVENTOS_SOMBRA)[number];
 
@@ -149,6 +150,7 @@ export const ACCIONES_BITACORA = [
   'reabrir',
   'comentar',
   'verificar_muestra',
+  'deshacer_rechazo',
 ] as const;
 export type AccionBitacora = (typeof ACCIONES_BITACORA)[number];
 
