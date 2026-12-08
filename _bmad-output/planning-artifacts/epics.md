@@ -33,7 +33,7 @@ FR-10: Proponer un par de una factura y un movimiento. Cuadra propone un movimie
 FR-11: Proponer un depósito con varias facturas. Cuadra propone un movimiento con varias facturas solo cuando el subconjunto es único.
 FR-12: No proponer ante varias combinaciones. Si varias combinaciones de facturas suman el mismo monto, Cuadra no propone.
 FR-13: Solo MXN. Un CFDI en otra moneda no se empata.
-FR-14: Un par rechazado no vuelve. Un par rechazado no se vuelve a proponer.
+FR-14: Un par rechazado no vuelve. Un par rechazado no se vuelve a proponer, salvo que quien lo rechazó o un `admin` deshaga el rechazo (historia 5.10); entonces el motor puede proponerlo otra vez.
 FR-15: Cuadra no cierra casos. El motor y la IA solo producen propuestas; únicamente una persona confirma.
 FR-16: Nivel de confianza. Cada propuesta lleva un nivel de confianza, y la bandeja se ordena por él (definición en el Glosario).
 FR-17: Bandeja ordenada por confianza. La bandeja se ordena por confianza y muestra factura, movimiento, diferencia y motivo.
@@ -1144,7 +1144,7 @@ So that revise parejas en vez de buscarlas a mano.
 
 **Given** una pareja que una persona rechazó
 **When** el motor corre de nuevo
-**Then** no la vuelve a proponer, porque el conjunto `(movimiento, huella_conjunto)` en estado `rechazada` es único
+**Then** no la vuelve a proponer, porque el conjunto `(movimiento, huella_conjunto)` en estado `rechazada` es único (salvo que se deshaga el rechazo, historia 5.10)
 
 **Given** el motor y la IA
 **When** producen resultados
@@ -1312,7 +1312,7 @@ So that resuelva con criterio los casos que no entran en un lote.
 
 **Given** una propuesta
 **When** una persona la rechaza
-**Then** la decisión pasa a `rechazada`, la factura sigue abierta y ese conjunto no se vuelve a proponer
+**Then** la decisión pasa a `rechazada`, la factura sigue abierta y ese conjunto no se vuelve a proponer (salvo que se deshaga el rechazo, historia 5.10)
 
 **Given** una persona con rol `auditor`
 **When** abre el detalle
@@ -1557,6 +1557,53 @@ So that la contadora la vea dentro de la aplicación y decida, sin que yo pueda 
 **Then** se rechaza con un mensaje claro
 
 *Cubre: FR-68. Arquitectura: AD-7, AD-11. La acción `comentar` se registra en `tipos.ts`, su espejo, el `CHECK` y la prueba de deriva. El comentario necesita mockup antes del código (UX-DR9).*
+
+### Story 5.10: Deshacer rechazo
+
+As a contador,
+I want deshacer un rechazo que hice por error, con un motivo,
+So that el motor pueda volver a proponer ese par sin borrar la historia de lo que pasó.
+
+**Acceptance Criteria:**
+
+**Given** una decisión `rechazada`
+**When** la deshace quien la rechazó o un `admin`, indicando un motivo
+**Then** la decisión pasa a `reabierta` (sin estado nuevo y sin borrar la fila) y el motor puede proponer el par otra vez
+**And** el motivo es obligatorio y sin él se rechaza con 400
+
+**Given** un rechazo que se deshace
+**When** se completa la transacción
+**Then** se dispara `conciliar` después del `COMMIT`
+**And** solo cambia la decisión, porque un rechazo ya dejaba abiertos la factura y el movimiento
+
+**Given** una petición para deshacer un rechazo
+**When** se procesa
+**Then** sigue el orden de Reabrir: candado de empresa, carga de la decisión (404 si no existe en la empresa), 403 si no es `admin` ni quien rechazó (queda un acceso denegado) y 409 si no está `rechazada`
+
+**Given** el permiso nuevo para deshacer un rechazo
+**When** se define
+**Then** lo tienen `admin`, `contador` y `revisor`, y el `auditor` no
+**And** queda en la matriz de permisos y en `PERMISOS_PROPIOS`
+
+**Given** que hay que saber quién rechazó
+**When** corre la migración de esta historia
+**Then** `decisiones` suma `rechazada_por_id` y `rechazada_at`, que llena el rechazo
+**And** para los rechazos anteriores la migración copia el `user_id` del evento `rechazar` de la bitácora, y quien rechazó podrá deshacerlo
+
+**Given** cada rechazo deshecho
+**When** se completa
+**Then** queda en la bitácora como `deshacer_rechazo`, con persona, fecha y motivo
+
+**Given** un rechazo deshecho
+**When** se mide la tasa de desacuerdo
+**Then** se registra un evento `deshacer_rechazo` en `evidencia_sombra`, la tasa descuenta ese rechazo y queda la historia completa
+
+**Given** el detalle de un caso con propuestas rechazadas
+**When** una persona lo abre
+**Then** ve cada propuesta rechazada con su motivo, quién la rechazó y cuándo
+**And** ve el botón «Deshacer rechazo» solo si `puedeDeshacer`
+
+*Cubre: FR-14 (matiz). Arquitectura: AD-4, AD-7, AD-19. La acción `deshacer_rechazo` se registra en `tipos.ts`, su espejo, el `CHECK` y la prueba de deriva. Las columnas nuevas de `decisiones` llevan `company_id`, RLS con FORCE, su política y GRANTs a `cuadra_app` en la misma migración. La pantalla necesita mockup del detalle del caso (tema oscuro y claro) antes del código (UX-DR9).*
 
 ## Epic 6: Registro del modo sombra
 
