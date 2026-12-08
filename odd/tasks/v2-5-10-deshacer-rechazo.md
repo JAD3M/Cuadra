@@ -18,9 +18,9 @@ el descarte tiene «Deshacer descarte» y la confirmación tiene «Reabrir». Es
 
 ## Tasks
 
-- T1 · S8 · escritor (docs) · historia 5.10 en `epics.md` y FR-14 matizado en `epics.md` y `CUADRA.md` · commit: —
+- T1 · S8 · escritor (docs) · historia 5.10 en `epics.md` y FR-14 matizado en `epics.md` y `CUADRA.md` · commit: b8fc4a3 ✅
 - T2 · S7 · usuario en Claude Code · mockup del detalle del caso con los rechazos y «Deshacer rechazo», oscuro y claro, con sus números de tablero · commit: — (fuera del repo)
-- T3 · S2-S6, S9 · escritor (backend) · migración (columnas, relleno, CHECK de bitácora y evento de sombra), endpoint, servicio, permiso, DTO del caso con los rechazos, tests de integración · Risk: items 1, 2, 3 · commit: —
+- T3 · S2-S6, S9 · escritor (backend) · migración (columnas, relleno, CHECK de bitácora y evento de sombra), endpoint, servicio, permiso, DTO del caso con los rechazos, tests de integración · Risk: items 1, 2, 3 · commit: 2c981c4 ✅ (verificador independiente: S2-S6 y S9 pasan; revisión nativa review-ebe324643fcd4147 aprobada)
 - T4 · S3, S7 · escritor (frontend) · espejo del permiso y de la acción de bitácora, tarjeta de rechazos, hook y textos según el mockup de T2, tests · commit: —
 - T5 · S1-S9 · verificación independiente y revisión; bitácora, estado en `CUADRA.md`, PR en español (en cadena si pasa de 400 líneas) · commit: —
 
@@ -30,3 +30,4 @@ el descarte tiene «Deshacer descarte» y la confirmación tiene «Reabrir». Es
 - L2 (2026-12-07). El usuario eligió «Deshacer rechazo», como el descarte (recomendado), sobre «dejarlo irreversible pero pedir confirmación» y «las dos cosas».
 - L3 (2026-12-07). Respuestas del usuario: rechazos viejos → «Rellenar el autor desde la bitácora (recomendado)»; medición → «Registrar un evento «deshacer_rechazo» (recomendado)»; historia → «Dentro de la épica 5 (5.10)».
 - L4 (2026-12-07). Exploración (solo lectura): `reabierta` ya está fuera del índice único y de los filtros del motor (`conciliacion.service.ts:85-93`, `evaluar-par.ts:73-77`), y `ck_decisiones_estado` ya la acepta. No hay `rechazada_por_id`. El caso no devuelve rechazadas (`src/casos/dto/caso.dto.ts:54`). La acción nueva de bitácora requiere migración del CHECK `ck_bitacora_accion` y la prueba de deriva. Riesgo menor: `EVENTOS_SOMBRA` no tiene evento para deshacer.
+- L5 (2026-12-07). T3 en 2c981c4: `npm test` completo 130 suites / 2291 tests; verificador sin hallazgos bloqueantes (sugiere dos tests extra: rechazo+deshacer+desmarco en la tasa, y deshacer cuando el movimiento ya se concilió por otra decisión). Revisión nativa (risk, resilience, reliability) aprobada. Corte de entrega: T1+T3 suman ~1480 líneas (la mayoría tests); el PR irá en cadena: backend primero, frontend después.
